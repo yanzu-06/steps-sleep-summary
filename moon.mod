@@ -1,16 +1,17 @@
 name = "yanzu-06/steps-sleep-summary"
 
-version = "0.1.0"
+version = "0.2.0"
 
 readme = "README.md"
 
-repository = ""
+repository = "https://github.com/yanzu-06/steps-sleep-summary"
 
 license = "MIT"
 
-keywords = [ ]
+keywords = [ "csv", "health", "steps", "sleep", "cli", "statistics" ]
 
-description = "A MoonBit CLI tool that reads a daily steps/sleep CSV and outputs daily summaries and trends."
+description = "A MoonBit CLI that turns a daily steps/sleep CSV into a report: spread, least-squares trend, steps-versus-sleep correlation, weekly breakdown and a per-row rejection log."
+
 import {
   "moonbitlang/x@0.5.10",
 }

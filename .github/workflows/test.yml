@@ -1,0 +1,31 @@
+name: test
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install MoonBit toolchain
+        run: curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+
+      - name: Put moon on PATH
+        run: echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+
+      - name: Refresh the package registry
+        run: moon update
+
+      - name: Run the test suite
+        run: moon test
+
+      - name: Smoke-test the CLI on the bundled example
+        run: |
+          moon run main -- example/daily.csv
+          moon run main -- example/month.csv --chart
+          moon run main -- example/month.csv --format json > /dev/null
+          moon run main -- example/month.csv --format markdown > /dev/null
