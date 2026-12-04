@@ -92,6 +92,30 @@ test "a quoted comma does not fool delimiter detection" {
 }
 
 ///|
+test "a comment preamble cannot decide the delimiter" {
+  // The preamble is full of commas but the data is semicolon-separated.
+  let text = "# exported from a phone, edited by hand, twice\n" +
+    "date;steps;sleep_hours\n" +
+    "2026-11-26;2524;7.5\n"
+  assert_eq(@csv.detect_delimiter(text), ';')
+  let rows = @csv.parse(text)
+  assert_eq(rows[1], ["date", "steps", "sleep_hours"])
+  assert_eq(rows[2], ["2026-11-26", "2524", "7.5"])
+}
+
+///|
+test "blank lines before the header are skipped when detecting" {
+  let text = "\n\n   \ndate\tsteps\tsleep\n2026-11-26\t2524\t7.5\n"
+  assert_eq(@csv.detect_delimiter(text), '\t')
+}
+
+///|
+test "a preamble followed by comma data still works" {
+  let text = "# notes: semicolons; everywhere;\ndate,steps,sleep\n2026-11-26,2524,7.5\n"
+  assert_eq(@csv.detect_delimiter(text), ',')
+}
+
+///|
 test "single column input still parses" {
   let rows = @csv.parse("only\none\ncolumn\n")
   assert_eq(rows.length(), 3)

@@ -92,22 +92,52 @@ pub fn parse_with(
 ///|
 /// Pick the delimiter that splits the first record into the most cells.
 ///
-/// Only the first physical line is inspected and quoted regions are
-/// skipped, so a quoted comma in a header cannot fool the detector.
-/// Ties and "no candidate found" both fall back to the comma, which
-/// keeps single-column files working.
+/// The scan skips leading whitespace, blank lines and `#` comment
+/// lines, because a preamble such as `# exported from a phone, edited
+/// by hand` contains commas and would otherwise decide the delimiter
+/// for a semicolon-separated file. Only the first surviving line is
+/// inspected and quoted regions are skipped, so a quoted comma in a
+/// header cannot fool it either. Ties and "no candidate found" both
+/// fall back to the comma, which keeps single-column files working.
 pub fn detect_delimiter(text : String) -> Char {
   let candidates = [',', ';', '\t', '|']
   let counts = [0, 0, 0, 0]
   let chars = text.to_array()
   let n = chars.length()
   let mut in_quotes = false
+  let mut at_line_start = true
+  let mut in_comment = false
   let mut i = 0
   if n > 0 && chars[0] == '\u{FEFF}' {
     i = 1
   }
   while i < n {
     let c = chars[i]
+    if in_comment {
+      if c == '\n' || c == '\r' {
+        in_comment = false
+        at_line_start = true
+      }
+      i += 1
+      continue
+    }
+    if at_line_start {
+      if c == ' ' || c == '\t' {
+        i += 1
+        continue
+      }
+      if c == '#' {
+        in_comment = true
+        at_line_start = false
+        i += 1
+        continue
+      }
+      if c == '\n' || c == '\r' {
+        i += 1
+        continue
+      }
+      at_line_start = false
+    }
     if c == '"' {
       in_quotes = !in_quotes
     } else if !in_quotes && (c == '\n' || c == '\r') {

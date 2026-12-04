@@ -184,6 +184,21 @@ test "semicolon exports are read without configuration" {
 }
 
 ///|
+test "a comment preamble containing commas does not break a semicolon file" {
+  let text = "# exported from a phone, edited by hand, twice\n" +
+    "日期;步数;睡眠时长\n" +
+    "2026-11-26;2524;7.5\n" +
+    "# another note, with commas\n" +
+    "2026-11-27;4281;6.8\n"
+  let result = @health.ingest(text)
+  assert_eq(result.delimiter, ';')
+  assert_eq(result.had_header, true)
+  assert_eq(result.records.length(), 2)
+  assert_eq(result.rejected.length(), 0)
+  assert_eq(result.records[1].steps, 4281)
+}
+
+///|
 test "quoted fields and CRLF endings survive ingest" {
   let result = @health.ingest(
     "\"date\",\"steps\",\"sleep_hours\"\r\n\"2026-11-26\",\"2524\",\"7.5\"\r\n",

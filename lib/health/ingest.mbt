@@ -41,7 +41,9 @@ fn is_blank(row : Array[String]) -> Bool {
 
 ///|
 fn is_comment(row : Array[String]) -> Bool {
-  row.length() == 1 && row[0].trim().has_prefix("#")
+  // Only the first cell is inspected: a comment that itself contains
+  // the delimiter still starts with `#` in that cell.
+  row.length() > 0 && row[0].trim().has_prefix("#")
 }
 
 ///|
@@ -74,13 +76,27 @@ pub fn ingest(text : String) -> Ingest {
   let mut columns = ColumnMap::default()
   let mut had_header = false
   let mut start = 0
-  match detect_columns(rows[0]) {
-    Some(found) => {
-      columns = found
-      had_header = true
-      start = 1
+  // Look for a header on the first line that is neither blank nor a
+  // comment: exports often open with a preamble, and rows[0] would
+  // otherwise be that preamble.
+  let mut candidate = -1
+  let mut k = 0
+  while k < rows.length() {
+    if !is_blank(rows[k]) && !is_comment(rows[k]) {
+      candidate = k
+      break
     }
-    None => ()
+    k += 1
+  }
+  if candidate >= 0 {
+    match detect_columns(rows[candidate]) {
+      Some(found) => {
+        columns = found
+        had_header = true
+        start = candidate + 1
+      }
+      None => ()
+    }
   }
   let mut i = start
   while i < rows.length() {
