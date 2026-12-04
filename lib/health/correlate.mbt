@@ -43,9 +43,9 @@ pub fn steps_vs_sleep(records : Array[DailyRecord]) -> Correlation {
     "negative"
   }
   let reading = match direction {
-    "positive" => "days with more steps tend to come with more sleep"
-    "negative" => "days with more steps tend to come with less sleep"
-    _ => "no clear linear relation between steps and sleep"
+    "positive" => "days with more steps tend to come with more sleep."
+    "negative" => "days with more steps tend to come with less sleep."
+    _ => "no clear linear relation between steps and sleep."
   }
   let caveat = if n < 7 {
     " Only \{n} days of data, far too few to conclude anything."

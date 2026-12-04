@@ -1,75 +1,184 @@
 ///|
-/// Steps & sleep summary CLI.
+/// Command-line entry point.
 ///
-/// Usage:
-///   moon run main -- example/daily.csv
-///   moon run main -- example/daily.csv 8000
-///   moon run main -- --help
-///
-/// The first argument is the CSV file to read, the optional second
-/// argument is the daily step goal (default 10000). The CSV format is
-/// documented in `lib/steps.mbt` and `README.md`.
+/// The CLI only parses arguments, reads the file and picks a renderer.
+/// All parsing, statistics and formatting live in the library packages,
+/// where they can be tested directly.
 
 ///|
-fn print_usage() -> Unit {
-  println(
-    "steps-sleep-summary - summarise daily steps and sleep from a CSV file",
-  )
-  println("")
-  println("Usage:")
-  println("  moon run main -- <csv-file> [step-goal]")
-  println("")
-  println("Arguments:")
-  println(
-    "  <csv-file>   Path to a CSV file with columns date,steps,sleep_hours",
-  )
-  println("  [step-goal]  Daily step goal, default 10000")
-  println("")
-  println("Example:")
-  println("  moon run main -- example/daily.csv 10000")
+/// How the report should be rendered.
+#derive(Debug, Eq)
+pub enum OutputFormat {
+  Text
+  Json
+  Markdown
+}
+
+///|
+/// Everything the CLI was asked to do.
+#derive(Debug, Eq)
+pub struct Options {
+  path : String
+  goal : Int
+  format : OutputFormat
+  chart : Bool
+  records_only : Bool
+}
+
+///|
+fn usage() -> String {
+  "steps-sleep-summary - summarise daily steps and sleep from a CSV file\n" +
+  "\n" +
+  "Usage:\n" +
+  "  steps-sleep-summary <csv-file> [options]\n" +
+  "\n" +
+  "Options:\n" +
+  "  --goal <n>      daily step goal, default 10000\n" +
+  "  --format <fmt>  text (default), json or markdown\n" +
+  "  --chart         include a per-day bar chart in text output\n" +
+  "  --records       print the parsed daily records as JSON and exit\n" +
+  "  -h, --help      show this help\n" +
+  "\n" +
+  "Input:\n" +
+  "  A CSV with date, steps and sleep hours. The header is optional and\n" +
+  "  may name its columns in any order; , ; tab and | are all detected.\n" +
+  "\n" +
+  "Exit codes:\n" +
+  "  0 success   1 unreadable file   2 bad arguments   3 no usable rows\n" +
+  "\n" +
+  "Examples:\n" +
+  "  steps-sleep-summary example/daily.csv\n" +
+  "  steps-sleep-summary example/daily.csv --goal 8000 --chart\n" +
+  "  steps-sleep-summary example/daily.csv --format json\n"
+}
+
+///|
+/// A problem with the command line, carrying the exit code to use.
+/// An empty message means the user asked for help.
+#derive(Debug, Eq)
+pub struct UsageError {
+  message : String
+}
+
+///|
+fn parse_format(name : String) -> OutputFormat? {
+  match name {
+    "text" => Some(OutputFormat::Text)
+    "json" => Some(OutputFormat::Json)
+    "markdown" | "md" => Some(OutputFormat::Markdown)
+    _ => None
+  }
+}
+
+///|
+/// Parse the argument vector, excluding the program name.
+pub fn parse_args(args : Array[String]) -> Result[Options, UsageError] {
+  let mut path = ""
+  let mut goal = 10000
+  let mut format = OutputFormat::Text
+  let mut chart = false
+  let mut records_only = false
+  let mut i = 0
+  while i < args.length() {
+    let arg = args[i]
+    if arg == "-h" || arg == "--help" {
+      return Err({ message: "" })
+    } else if arg == "--chart" {
+      chart = true
+    } else if arg == "--records" {
+      records_only = true
+    } else if arg == "--goal" {
+      if i + 1 >= args.length() {
+        return Err({ message: "--goal needs a value" })
+      }
+      i += 1
+      let parsed = @string.parse_int(args[i]) catch {
+        _ =>
+          return Err({ message: "--goal must be a whole number, got '\{args[i]}'" })
+      }
+      if parsed <= 0 {
+        return Err({ message: "--goal must be positive, got \{parsed}" })
+      }
+      goal = parsed
+    } else if arg == "--format" {
+      if i + 1 >= args.length() {
+        return Err({ message: "--format needs a value" })
+      }
+      i += 1
+      match parse_format(args[i]) {
+        Some(found) => format = found
+        None =>
+          return Err(
+            { message: "--format must be text, json or markdown, got '\{args[i]}'" },
+          )
+      }
+    } else if arg.has_prefix("-") {
+      return Err({ message: "unknown option '\{arg}'" })
+    } else if path.length() == 0 {
+      path = arg
+    } else {
+      return Err({ message: "unexpected extra argument '\{arg}'" })
+    }
+    i += 1
+  }
+  if path.length() == 0 {
+    return Err({ message: "no input file given" })
+  }
+  Ok({ path, goal, format, chart, records_only })
 }
 
 ///|
 fn main {
-  let args = @env.args()
-  if args.length() < 2 {
-    print_usage()
+  let all = @env.args()
+  let args : Array[String] = []
+  let mut i = 1
+  while i < all.length() {
+    args.push(all[i])
+    i += 1
+  }
+  if args.length() == 0 {
+    println(usage())
     return
   }
-  let first = args[1]
-  if first == "-h" || first == "--help" {
-    print_usage()
-    return
-  }
-  let step_goal : Int32 = if args.length() > 2 {
-    @string.parse_int(args[2]) catch {
-      _ => 10000
-    }
-  } else {
-    10000
-  }
-  let text = @fs.read_file_to_string(first) catch {
-    _ => {
-      println("Error: could not read file: \{first}")
+  let options = match parse_args(args) {
+    Ok(parsed) => parsed
+    Err(error) => {
+      if error.message.length() == 0 {
+        println(usage())
+        return
+      }
+      println("error: \{error.message}")
+      println("")
+      println(usage())
+      @env.exit(2)
       return
     }
   }
-  let records = @lib.parse_csv(text)
-  if records.length() == 0 {
-    println("No valid daily records found in \{first}.")
-    println("Expected columns: date,steps,sleep_hours")
+  let text = @fs.read_file_to_string(options.path) catch {
+    _ => {
+      println("error: could not read '\{options.path}'")
+      @env.exit(1)
+      return
+    }
+  }
+  let parsed = @health.ingest(text)
+  if options.records_only {
+    println(@report.records_to_json(parsed.records))
     return
   }
-  let summary = @lib.summarize(records, step_goal)
-  println(@lib.format_summary(summary))
-  // Trend: compare the first half of the recorded days with the
-  // second half, so a short example still shows a direction.
-  let half = records.length() / 2
-  let first_avg = @lib.average_steps_in_range(records, 0, half)
-  let second_avg = @lib.average_steps_in_range(records, half, records.length())
-  println(
-    "Steps trend (first half vs second half): \{@lib.trend_label(first_avg, second_avg)}",
+  let report = @report.build(
+    parsed.records,
+    parsed.rejected,
+    options.path,
+    options.goal,
   )
-  println("First-half average steps: \{first_avg}")
-  println("Second-half average steps: \{second_avg}")
+  match options.format {
+    OutputFormat::Json => println(@report.to_json(report))
+    OutputFormat::Markdown => println(@report.to_markdown(report))
+    OutputFormat::Text =>
+      println(@report.to_text(report, show_chart=options.chart))
+  }
+  if parsed.records.length() == 0 {
+    @env.exit(3)
+  }
 }
