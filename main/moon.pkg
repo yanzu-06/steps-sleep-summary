@@ -1,0 +1,10 @@
+import {
+  "yanzu-06/steps-sleep-summary/lib",
+  "moonbitlang/core/string",
+  "moonbitlang/core/env",
+  "moonbitlang/x/fs",
+}
+
+options(
+  "is-main": true,
+)
