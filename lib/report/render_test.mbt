@@ -154,6 +154,51 @@ test "markdown report shows the real figures" {
 }
 
 ///|
+test "markdown interpolates every field it renders" {
+  // A missing backslash on an interpolation leaves the literal
+  // `{t.direction}` in the output, which looks fine in a heading-only
+  // assertion and terrible in a real report.
+  let md = @report.to_markdown(demo_report())
+  assert_true(md.contains("**rising**"))
+  assert_true(md.contains("(weak, negative)"))
+  assert_true(!md.contains("{t."))
+  assert_true(!md.contains("{c."))
+  assert_true(!md.contains("{s."))
+}
+
+///|
+test "no renderer leaves an uninterpolated placeholder" {
+  let report = demo_report()
+  for output in [
+    @report.to_text(report, show_chart=true),
+    @report.to_markdown(report),
+    @report.to_json(report),
+  ] {
+    assert_true(!output.contains("{t."))
+    assert_true(!output.contains("{c."))
+    assert_true(!output.contains("{s."))
+    assert_true(!output.contains("{q."))
+    assert_true(!output.contains("{report."))
+  }
+}
+
+///|
+test "a complete run is described as consecutive, not as a span" {
+  let text = @report.to_text(demo_report(), show_chart=false)
+  assert_true(text.contains("consecutive"))
+  assert_true(text.contains("no gaps"))
+}
+
+///|
+test "a run with gaps is described as a span" {
+  let parsed = @health.ingest("2026-11-26,100,7\n2026-11-29,100,7\n")
+  let report = @report.build(parsed.records, parsed.rejected, "gappy.csv", 10000)
+  let text = @report.to_text(report, show_chart=false)
+  assert_true(text.contains("4-day span"))
+  assert_true(text.contains("2 missing"))
+}
+
+///|
 test "markdown handles no usable records" {
   let parsed = @health.ingest("")
   let report = @report.build(parsed.records, parsed.rejected, "empty.csv", 10000)

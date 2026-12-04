@@ -80,7 +80,7 @@ pub fn to_markdown(report : Report) -> String {
   let spark = sparkline(@health.steps_series(report.records))
   let slope = if t.slope_per_day >= 0.0 { "+" } else { "" }
   out.push(
-    "`\{spark}` **{t.direction}**, \{slope}\{fixed(t.slope_per_day, 0)} steps/day",
+    "`\{spark}` **\{t.direction}**, \{slope}\{fixed(t.slope_per_day, 0)} steps/day",
   )
   out.push("")
   out.push("Fit r² = \{fixed(t.r_squared, 2)} · \{t.confidence}.")
@@ -99,7 +99,8 @@ pub fn to_markdown(report : Report) -> String {
   out.push("")
   let sign = if c.coefficient >= 0.0 { "+" } else { "" }
   out.push(
-    "r = \{sign}\{fixed(c.coefficient, 2)} ({c.strength}, {c.direction}). " + c.note,
+    "r = \{sign}\{fixed(c.coefficient, 2)} (\{c.strength}, \{c.direction}). " +
+    c.note,
   )
   out.push("")
   if report.weeks.length() > 1 {

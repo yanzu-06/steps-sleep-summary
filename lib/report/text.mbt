@@ -141,12 +141,19 @@ fn quality_lines(report : Report) -> Array[String] {
   if q.days_recorded == 0 {
     lines.push("  no usable records")
   } else {
-    lines.push(
-      "  " +
-      "\{q.first_date} to \{q.last_date} · \{q.days_recorded} " +
-      plural(q.days_recorded, "day", "days") +
-      " over a \{q.span_days}-day span",
-    )
+    if q.missing_days == 0 && q.span_days == q.days_recorded {
+      lines.push(
+        "  \{q.first_date} to \{q.last_date} · \{q.days_recorded} consecutive " +
+        plural(q.days_recorded, "day", "days") +
+        ", no gaps",
+      )
+    } else {
+      lines.push(
+        "  \{q.first_date} to \{q.last_date} · \{q.days_recorded} " +
+        plural(q.days_recorded, "day", "days") +
+        " over a \{q.span_days}-day span",
+      )
+    }
     if q.missing_days > 0 {
       let shown = q.missing_dates.join(", ")
       let more = if q.missing_days > q.missing_dates.length() {
