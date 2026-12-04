@@ -93,9 +93,12 @@ fn correlation_lines(report : Report) -> Array[String] {
   let c = report.correlation
   let lines : Array[String] = []
   let sign = if c.coefficient >= 0.0 { "+" } else { "" }
-  lines.push(
-    "  r = \{sign}\{fixed(c.coefficient, 2)} · \{c.strength}, \{c.direction}",
-  )
+  let descriptor = if c.direction == "none" {
+    c.strength
+  } else {
+    "\{c.strength}, \{c.direction}"
+  }
+  lines.push("  r = \{sign}\{fixed(c.coefficient, 2)} · \{descriptor}")
   lines.push("  " + c.note)
   lines
 }

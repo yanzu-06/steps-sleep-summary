@@ -98,9 +98,13 @@ pub fn to_markdown(report : Report) -> String {
   out.push("## Steps vs sleep")
   out.push("")
   let sign = if c.coefficient >= 0.0 { "+" } else { "" }
+  let descriptor = if c.direction == "none" {
+    c.strength
+  } else {
+    "\{c.strength}, \{c.direction}"
+  }
   out.push(
-    "r = \{sign}\{fixed(c.coefficient, 2)} (\{c.strength}, \{c.direction}). " +
-    c.note,
+    "r = \{sign}\{fixed(c.coefficient, 2)} (\{descriptor}). " + c.note,
   )
   out.push("")
   if report.weeks.length() > 1 {
