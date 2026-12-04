@@ -1,5 +1,11 @@
+# MoonBit build output
 _build/
 target/
 .moon/
-_build/
 .mooncakes/
+
+# Local assistant workspace, not part of the project
+.workbuddy/
+
+# Scratch reports produced while dogfooding the CLI
+/out/
